@@ -15,7 +15,7 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Lee "Authorization: Bearer <token>" y, si es válido, autentica la petición.
+ * Lee el token JWT y autentica la petición.
  */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -28,21 +28,52 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain)
+            throws ServletException, IOException {
 
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
 
+        System.out.println("========== VALIDACION JWT ==========");
+        System.out.println("Ruta: " + request.getRequestURI());
+        System.out.println("Metodo: " + request.getMethod());
+
         if (header != null && header.startsWith(PREFIJO)) {
+
+            System.out.println("Bearer Token recibido correctamente");
+
             try {
-                Claims claims = jwtService.validar(header.substring(PREFIJO.length()).trim());
+
+                String token = header.substring(PREFIJO.length()).trim();
+
+                Claims claims = jwtService.validar(token);
+
                 SecurityContextHolder.getContext().setAuthentication(
-                        new UsernamePasswordAuthenticationToken(claims.getSubject(), null, List.of()));
+                        new UsernamePasswordAuthenticationToken(
+                                claims.getSubject(),
+                                null,
+                                List.of()
+                        )
+                );
+
+                System.out.println("JWT VALIDADO CORRECTAMENTE");
+                System.out.println("ID del jugador: " + claims.getSubject());
+
             } catch (JwtException | IllegalArgumentException e) {
+
+                System.out.println("ERROR JWT: " + e.getClass().getSimpleName());
+
                 SecurityContextHolder.clearContext();
             }
+
+        } else {
+
+            System.out.println("No se recibio un encabezado Bearer valido");
         }
+
+        System.out.println("====================================");
 
         filterChain.doFilter(request, response);
     }
